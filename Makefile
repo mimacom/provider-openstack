@@ -13,7 +13,7 @@ export TERRAFORM_DOCS_PATH := docs/resources
 TERRAFORM_VERSION_VALID := $(shell [ "$(TERRAFORM_VERSION)" = "`printf "$(TERRAFORM_VERSION)\n1.6" | sort -V | head -n1`" ] && echo 1 || echo 0)
 
 export TERRAFORM_PROVIDER_REPO := https://github.com/terraform-provider-openstack/terraform-provider-openstack
-export TERRAFORM_PROVIDER_VERSION := 3.4.0
+export TERRAFORM_PROVIDER_VERSION := 3.6.0
 
 PLATFORMS ?= linux_amd64 linux_arm64
 
@@ -40,10 +40,10 @@ NPROCS ?= 1
 # to half the number of CPU cores.
 GO_TEST_PARALLEL := $(shell echo $$(( $(NPROCS) / 2 )))
 
-GO_REQUIRED_VERSION ?= 1.25
+GO_REQUIRED_VERSION ?= 1.26
 # GOLANGCILINT_VERSION is inherited from build submodule by default.
 # Uncomment below if you need to override the version.
-GOLANGCILINT_VERSION ?= 2.6.1
+GOLANGCILINT_VERSION ?= 2.16.0
 
 GO_STATIC_PACKAGES = $(GO_PROJECT)/cmd/provider $(GO_PROJECT)/cmd/generator
 GO_LDFLAGS += -X $(GO_PROJECT)/internal/version.Version=$(VERSION)
@@ -94,10 +94,26 @@ XPKG_REG_ORGS_NO_PROMOTE ?= xpkg.upbound.io/crossplane-contrib
 XPKGS = $(PROJECT_NAME)
 #XPKG_DIR = $(OUTPUT_DIR)/package
 XPKG_IGNORE = kustomize/*,crds/kustomization.yaml
-# Set to true to enable the cleanup examples step in the build process
-XPKG_CLEANUP_EXAMPLES_ENABLED = true
+# Run cleanupexamples once before parallel platform artifact builds instead of
+# using build/makelib/xpkg.mk's per-platform cleanup step, which races on the
+# shared $(WORK_DIR)/xpkg-cleaned-examples directory under `make -j build.all`.
+XPKG_RAW_EXAMPLES_DIR := $(ROOT_DIR)/examples
+XPKG_EXAMPLES_DIR := $(WORK_DIR)/xpkg-cleaned-examples
+XPKG_CLEANUP_EXAMPLES_ENABLED = false
 
 -include build/makelib/xpkg.mk
+
+xpkg.cleanup.examples:
+	@$(INFO) Cleaning up examples into $(XPKG_EXAMPLES_DIR)
+	@rm -rf $(XPKG_EXAMPLES_DIR)
+	@GOOS=$(HOSTOS) GOARCH=$(SAFEHOSTARCH) go run github.com/upbound/uptest/cmd/cleanupexamples@$(XPKG_CLEANUP_EXAMPLES_VERSION) $(XPKG_RAW_EXAMPLES_DIR) $(XPKG_EXAMPLES_DIR) || $(FAIL)
+	@$(OK) Cleaned up examples
+
+xpkg.cleanup.examples.clean:
+	@rm -rf $(XPKG_EXAMPLES_DIR)
+
+build.artifacts: xpkg.cleanup.examples
+build.done: xpkg.cleanup.examples.clean
 
 # NOTE(hasheddan): we force image building to happen prior to xpkg build so that
 # we ensure image is present in daemon.
@@ -258,7 +274,7 @@ go.lint.analysiskey-interval:
 go.lint.analysiskey:
 	@echo $$(make go.lint.analysiskey-interval)$$(sha1sum go.sum | cut -d' ' -f1)
 
-.PHONY: cobertura submodules fallthrough run crds.clean uptest e2e crddiff schema-version-diff
+.PHONY: cobertura submodules fallthrough run crds.clean uptest e2e crddiff schema-version-diff xpkg.cleanup.examples xpkg.cleanup.examples.clean
 
 # ====================================================================================
 # Special Targets
