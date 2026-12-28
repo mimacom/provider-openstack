@@ -8,6 +8,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-27
+
+### Changed
+- Upgrade `github.com/crossplane/upjet/v2` from `v2.4.0` to `v2.5.1`, `github.com/crossplane/crossplane-runtime/v2` from `v2.2.0` to `v2.4.0`, and `github.com/crossplane/crossplane-tools` to `v0.0.0-20260719174105-143db97a7fb5`, adding direct dependency `github.com/crossplane/crossplane/apis/v2 v2.4.1` while keeping Go `1.26.11` (#200).
+- Migrate Crossplane common API imports from `crossplane-runtime/v2/apis/common/{v1,v2}` to `github.com/crossplane/crossplane/apis/v2/core/v2` and regenerate all managed resource Go APIs and CRDs, adding `status.lastHandledReconcileAt` (#200).
+
+## [0.14.0] - 2026-12-27
+
+### Changed
+- Switch the container base image from `alpine:3.21.2` to `gcr.io/distroless/static-debian13:nonroot` pinned by multi-arch digest to eliminate open Alpine OS CVEs (#199). The runtime container no longer includes `sh`, `bash`, or `apk`. Custom OpenStack CAs continue to work via `cacert_file` or `SSL_CERT_FILE`, and interactive pod debugging works via `kubectl debug`.
+- Track Docker base image digest updates weekly in Dependabot (#199).
+- Update `google.golang.org/grpc` from `v1.83.2` to `v1.86.0` (#194) and `golang.org/x/sync` from `v0.24.0` to `v0.25.0` (#193).
+
+### Fixed
+- Avoid a race on `xpkg-cleaned-examples` during parallel multi-platform package builds (#198).
+
 ## [0.13.0] - 2026-12-25
 
 ### Changed
